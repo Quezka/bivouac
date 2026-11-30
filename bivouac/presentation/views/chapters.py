@@ -68,11 +68,9 @@ class ChaptersView(Page):
 
         left = Card(padding=8)
         left.add(self.list)
-        split = QSplitter()
-        split.addWidget(left)
-        split.addWidget(scroll(self.sheet))
-        split.setStretchFactor(1, 1)
-        split.setSizes([300, 800])
+        from quezka_ui.widgets import Split
+        split = Split("bivouac-chapters")  # sizes remembered
+        split.add(left, size=300).add(scroll(self.sheet), 1)
         self.root.addWidget(split, 1)
         QShortcut(QKeySequence("R"), self, activated=self._toggle_read,
                   context=Qt.WidgetWithChildrenShortcut)
