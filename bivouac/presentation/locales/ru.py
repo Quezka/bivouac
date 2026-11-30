@@ -344,4 +344,5 @@ MESSAGES = {
     'See-through windows': 'Прозрачные окна',
     'The desktop shows through, blurred. Takes effect the next time the app starts.': 'Сквозь окно виден рабочий стол, размытый. Действует после перезапуска приложения.',
     'On GNOME this needs the Blur my Shell extension.': 'В GNOME для этого нужно расширение Blur my Shell.',
+    'Base camp for CTF study': 'Базовый лагерь для подготовки к CTF',
 }

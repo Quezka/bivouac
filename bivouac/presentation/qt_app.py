@@ -22,6 +22,19 @@ def run(services: Services, argv: list[str]) -> int:
     from .main_window import MainWindow
 
     app = create_application(argv)
+    from pathlib import Path as _Path
+    from quezka_ui import splash as _splash
+    from .. import __version__
+    from .i18n import _ as _tr
+    # start-up screen (kit): app colour, icon, what it's doing; gone once the window is up
+    splash = _splash.Splash("Bivouac", _tr("Base camp for CTF study"), __version__,
+                            _Path(__file__).resolve().parents[1] / "assets" / "icon.svg", "#15803D") \
+        if _splash.wanted(argv) else None
+    if splash is not None:
+        splash.show()
+        splash.step(splash.text("Building the interface…"), 0.6)
     window = MainWindow(services)
     window.show()
+    if splash is not None:
+        splash.finish()
     return app.exec()
