@@ -1,5 +1,9 @@
 name: build
 
+# Bivouac is the Rust app from suite-rs (crates/bivouac), built at the commit in suite-rs.ref.
+# The Python app in bivouac/ is frozen at its last Python version (kept for reference and the parity fixtures).
+# A tag vX.Y.Z publishes the .deb and the Windows setup; Quay picks them up.
+
 on:
   push:
     branches: [main]
@@ -7,32 +11,26 @@ on:
   pull_request:
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 poppler-utils
-      - run: pip install -e . pytest
-      - run: pytest -q
-        env:
-          QT_QPA_PLATFORM: offscreen
-
   package-linux:
-    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check out suite-rs at the pinned commit
+        run: |
+          git clone --quiet https://github.com/Quezka/suite-rs.git suite-rs
+          git -C suite-rs checkout --quiet "$(cat suite-rs.ref)"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
-          python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
-      - run: pip install -e ".[build]"
-      - run: python scripts/build.py --deb
-        env:
-          QT_QPA_PLATFORM: offscreen
+          workspaces: suite-rs
+      - run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libdbus-1-dev
+      - name: Test
+        run: cargo test --release -p bivouac --manifest-path suite-rs/Cargo.toml
+      - name: Build and package
+        run: |
+          cargo build --release -p bivouac --bin bivouac --manifest-path suite-rs/Cargo.toml
+          version=$(grep -m1 '^version' suite-rs/crates/bivouac/Cargo.toml | cut -d'"' -f2)
+          scripts/build_deb.sh suite-rs/target/release/bivouac "$version" dist
       - uses: actions/upload-artifact@v4
         with:
           retention-days: 1
@@ -40,30 +38,46 @@ jobs:
           path: dist/*.deb
 
   package-windows:
-    needs: test
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check out suite-rs at the pinned commit
+        shell: bash
+        run: |
+          git clone --quiet https://github.com/Quezka/suite-rs.git suite-rs
+          git -C suite-rs checkout --quiet "$(cat suite-rs.ref)"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
-          python-version: "3.12"
+          workspaces: suite-rs
+      - name: Build
+        run: cargo build --release -p bivouac --bin bivouac --manifest-path suite-rs/Cargo.toml
       - name: Install Inno Setup (if the runner lacks it)
         shell: pwsh
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
             choco install innosetup -y --no-progress
           }
-      - name: Fetch poppler's pdftotext (bundled so manuals import on Windows)
-        shell: pwsh
+      - name: Make the setup
+        shell: bash
+        env:
+          # Git Bash would turn ISCC's /D... switches into paths.
+          MSYS_NO_PATHCONV: "1"
+          MSYS2_ARG_CONV_EXCL: "*"
         run: |
-          Invoke-WebRequest -Uri "https://github.com/oschwartz10612/poppler-windows/releases/download/v26.09.0-0/Release-26.09.0-0.zip" -OutFile poppler.zip
-          Expand-Archive poppler.zip -DestinationPath poppler-zip
-          $bin = Get-ChildItem poppler-zip -Recurse -Filter pdftotext.exe | Select-Object -First 1
-          New-Item -ItemType Directory -Force build/poppler | Out-Null
-          Copy-Item "$($bin.DirectoryName)\*" build/poppler -Recurse
-          & build/poppler/pdftotext.exe -v
-      - run: pip install -e ".[build]"
-      - run: python scripts/build.py --installer
+          version=$(grep -m1 '^version' suite-rs/crates/bivouac/Cargo.toml | cut -d'"' -f2)
+          mkdir -p app dist
+          cp suite-rs/target/release/bivouac.exe app/Bivouac.exe
+          # poppler (pdftotext, pdftoppm, pdfinfo) beside the exe: manuals import + pages show without installing anything
+          curl -sSL -o poppler.zip "https://github.com/oschwartz10612/poppler-windows/releases/download/v26.09.0-0/Release-26.09.0-0.zip"
+          unzip -q poppler.zip -d poppler-zip
+          bin=$(dirname "$(find poppler-zip -name pdftotext.exe | head -1)")
+          mkdir -p app/poppler && cp -r "$bin"/* app/poppler/
+          app/Bivouac.exe --write-icon dist/bivouac.ico
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" \
+            "/DAppVersion=$version" "/DPublisher=Quezka" "/DHomepage=https://github.com/Quezka/bivouac" \
+            "/DSourceDir=$(cygpath -w "$PWD/app")" "/DIconFile=$(cygpath -w "$PWD/dist/bivouac.ico")" \
+            "/DOutputDir=$(cygpath -w "$PWD/dist")" packaging/bivouac.iss
       - uses: actions/upload-artifact@v4
         with:
           retention-days: 1
@@ -81,9 +95,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check the tag matches the app version
         run: |
-          version=$(python3 -c "import re; print(re.search(r'__version__ = \"(.+?)\"', open('bivouac/__init__.py').read()).group(1))")
+          git clone --quiet https://github.com/Quezka/suite-rs.git suite-rs
+          git -C suite-rs checkout --quiet "$(cat suite-rs.ref)"
+          version=$(grep -m1 '^version' suite-rs/crates/bivouac/Cargo.toml | cut -d'"' -f2)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match bivouac.__version__ ($version)"
+            echo "::error::Tag $GITHUB_REF_NAME does not match the Rust Bivouac version ($version)"
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
@@ -105,8 +121,6 @@ jobs:
           **Windows:** download `Bivouac-…-windows-x64-setup.exe` and run it. It installs for your
           user (no admin needed). It isn't code-signed, so SmartScreen may warn you: choose
           *More info → Run anyway*.
-
-          Then import your competition manual (More → Import manual or pack…).
           NOTES
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Bivouac $VERSION" \
             --notes-file notes.md artifacts/Bivouac-Linux/*.deb artifacts/Bivouac-Windows/*-setup.exe

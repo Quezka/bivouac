@@ -2,7 +2,9 @@
 
 Base camp for CTF study. Bivouac turns competition material into something you can
 practise with every day: chapter recaps, spaced-repetition flashcards, a multiple-choice
-drill, a searchable glossary and command cheatsheet, and the manual itself one click away.
+drill, a searchable glossary and command cheatsheet, and the manual itself one click away. Since 0.17 the app is written in Rust in
+[suite-rs](https://github.com/Quezka/suite-rs) (`crates/bivouac`); this repository holds its packaging and releases, and the
+Python version (frozen at 0.16) in `bivouac/`.
 
 Made for the students of **I.T.S. "E. Alessandrini", Montesilvano** preparing for
 Cybearly 2027, and usable for any other competition (OliCyber, CyberChallenge, …).

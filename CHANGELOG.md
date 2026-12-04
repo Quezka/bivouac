@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.0] - 2026-12-04
+
+- **Bivouac is now written in Rust.** Your packs, progress and settings carry over: same files, same card schedules, and a manual imports into the same pack as before.
+- Everything is still there: the overview with your streak, chapters, the digest, flashcards and multiple-choice drills, glossary, cheatsheet and the manual's pages.
+- Updates now come through Quay.
+
 ## [0.16.1] - 2026-11-30
 
 - **Start-up screen:** a card in the app's colour with its icon, version and progress shows while it opens, like Quire's. (Suite kit 0.17.0.)
