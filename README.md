@@ -9,14 +9,20 @@ Python version (frozen at 0.16) in `bivouac/`.
 Made for the students of **I.T.S. "E. Alessandrini", Montesilvano** preparing for
 Cybearly 2027, and usable for any other competition (OliCyber, CyberChallenge, …).
 
-## Run
+## Run from source
+
+Bivouac is written in Rust. The code lives in [suite-rs](https://github.com/Quezka/suite-rs) (`crates/bivouac`), with the
+rest of the suite; this repository holds the release builds, which CI makes from the suite-rs commit in
+`suite-rs.ref`, and the frozen Python version in `bivouac/`, kept only as the reference for file compatibility.
 
 ```sh
-python3 -m venv .venv && .venv/bin/pip install -e .
-.venv/bin/bivouac                     # or: .venv/bin/bivouac --import manual.pdf
+git clone https://github.com/Quezka/suite-rs && cd suite-rs
+cargo run --release -p bivouac -- --demo
+cargo test -p bivouac
 ```
 
-Reading PDFs needs `pdftotext` (the `poppler-utils` package).
+Releases (Linux `.deb`, Windows setup) are on the [releases page](https://github.com/Quezka/bivouac/releases), or
+install and update Bivouac with Quay.
 
 ## Study packs
 
@@ -51,14 +57,5 @@ time left, so every card comes round again before the day. New cards are capped 
 | 1 2 3 4 | Again · Hard · Good · Easy — or pick an option |
 | R · P · O | Chapter: mark read · practise · open in manual |
 | Ctrl+F | Search the glossary or cheatsheet |
-
-## Development
-
-Clean Architecture, as in Quire and Ligature: `domain` → `application` → `infrastructure`
-and `presentation`, wired in `bootstrap.py`, enforced by `tests/test_architecture.py`.
-
-```sh
-QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
-```
 
 GPL-3.0-or-later.
