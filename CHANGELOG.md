@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.18.1] - 2026-12-14
+
+- The Windows installer is built again (0.18.0 has no Windows setup); no changes in the app.
+
 ## [0.18.0] - 2026-12-14
 
 - **A fresh look for every screen.** Bigger text and bigger buttons and click targets, easier to read and to hit.

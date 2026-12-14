@@ -70,7 +70,7 @@ jobs:
           cp suite-rs/target/release/bivouac.exe app/Bivouac.exe
           # poppler (pdftotext, pdftoppm, pdfinfo) beside the exe: manuals import + pages show without installing anything
           curl -sSL -o poppler.zip "https://github.com/oschwartz10612/poppler-windows/releases/download/v26.09.0-0/Release-26.09.0-0.zip"
-          unzip -q poppler.zip -d poppler-zip
+          7z x -y -bd -opoppler-zip poppler.zip > /dev/null  # no `unzip` @ windows runner (2026-12)
           bin=$(dirname "$(find poppler-zip -name pdftotext.exe | head -1)")
           mkdir -p app/poppler && cp -r "$bin"/* app/poppler/
           app/Bivouac.exe --write-icon dist/bivouac.ico
